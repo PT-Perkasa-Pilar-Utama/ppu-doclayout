@@ -9,7 +9,7 @@ const service = new DocLayoutService({
 });
 await service.initialize();
 
-const imagePath = import.meta.dir + "/../assets/fiqi.png";
+const imagePath = import.meta.dir + "/../assets/paper-1.png";
 const imgFile = Bun.file(imagePath);
 const fileBuffer = await imgFile.arrayBuffer();
 

@@ -2,6 +2,8 @@
 
 A lightweight, type-safe, PaddlePaddle PP-DocLayout implementation in Bun/Node.js for document layout analysis in JavaScript environments.
 
+![ppu-doclayout demo](https://raw.githubusercontent.com/PT-Perkasa-Pilar-Utama/ppu-doclayout/refs/heads/main/assets/ppu-doclayout-demo.jpg)
+
 Layout analysis should be as easy as:
 
 ```ts
@@ -16,7 +18,7 @@ console.log(result.boxes);
 await service.destroy();
 ```
 
-The model outputs regions in **reading order**, preserving the document's natural reading structure — this is full layout *analysis*, not just detection.
+The model outputs regions in **reading order**, preserving the document's natural reading structure — this is full layout _analysis_, not just detection.
 
 ## Description
 
@@ -84,9 +86,9 @@ When `debug: true` is set, the service saves an annotated image with bounding bo
 ```ts
 const service = new DocLayoutService({
   debugging: {
-    debug: true,       // Save annotated layout image to disk
+    debug: true, // Save annotated layout image to disk
     debugFolder: "out", // Output directory (default: "out")
-    verbose: true,     // Detailed console logs
+    verbose: true, // Detailed console logs
   },
 });
 
@@ -246,47 +248,58 @@ export interface DocLayoutOptions {
 
 #### `ModelPathOptions`
 
-| Property |          Type           |          Required          | Description                                     |
-| :------- | :---------------------: | :------------------------: | :---------------------------------------------- |
-| `model`  | `string \| ArrayBuffer` | **No** (uses default URL)  | Path, URL, or buffer for the layout ONNX model. |
+| Property |          Type           |         Required          | Description                                     |
+| :------- | :---------------------: | :-----------------------: | :---------------------------------------------- |
+| `model`  | `string \| ArrayBuffer` | **No** (uses default URL) | Path, URL, or buffer for the layout ONNX model. |
 
 > [!NOTE]
 > If you omit the model path, the library will automatically fetch the default PP-DocLayoutV2 model from the official GitHub repository.
 
 #### `DetectionOptions`
 
-| Property        |   Type    | Default | Description                                                   |
-| :-------------- | :-------: | :-----: | :------------------------------------------------------------ |
-| `threshold`     | `number`  |  `0.5`  | Minimum confidence score to include a detected region.        |
-| `modelInputSize`| `number`  |  `800`  | Fixed input size for the model (both width and height).       |
-| `includeMasks`  | `boolean` | `false` | Include segmentation masks in the result (V3 models only).    |
+| Property         |   Type    | Default | Description                                                |
+| :--------------- | :-------: | :-----: | :--------------------------------------------------------- |
+| `threshold`      | `number`  |  `0.5`  | Minimum confidence score to include a detected region.     |
+| `modelInputSize` | `number`  |  `800`  | Fixed input size for the model (both width and height).    |
+| `includeMasks`   | `boolean` | `false` | Include segmentation masks in the result (V3 models only). |
 
 #### `DebuggingOptions`
 
-| Property      |   Type    | Default | Description                                                 |
-| ------------- | :-------: | :-----: | :---------------------------------------------------------- |
-| `verbose`     | `boolean` | `false` | Turn on detailed console logs of each processing step.      |
-| `debug`       | `boolean` | `false` | Save annotated layout image to disk.                        |
-| `debugFolder` | `string`  |  `out`  | Output directory for the debug image.                       |
+| Property      |   Type    | Default | Description                                            |
+| ------------- | :-------: | :-----: | :----------------------------------------------------- |
+| `verbose`     | `boolean` | `false` | Turn on detailed console logs of each processing step. |
+| `debug`       | `boolean` | `false` | Save annotated layout image to disk.                   |
+| `debugFolder` | `string`  |  `out`  | Output directory for the debug image.                  |
 
 #### `SessionOptions`
 
-| Property                 |                            Type                            |    Default     | Description                                                      |
-| :----------------------- | :--------------------------------------------------------: | :------------: | :--------------------------------------------------------------- |
-| `executionProviders`     |                         `string[]`                         |   `['cpu']`    | Execution providers to use (e.g., `['cpu']`).                    |
-| `graphOptimizationLevel` | `'disabled' \| 'basic' \| 'extended' \| 'layout' \| 'all'` |    `'all'`     | Graph optimization level.                                        |
-| `enableCpuMemArena`      |                         `boolean`                          |     `true`     | Enable CPU memory arena for better memory management.            |
-| `enableMemPattern`       |                         `boolean`                          |     `true`     | Enable memory pattern optimization.                              |
-| `executionMode`          |                `'sequential' \| 'parallel'`                | `'sequential'` | Execution mode for the session.                                  |
-| `interOpNumThreads`      |                          `number`                          |      `0`       | Number of inter-op threads (0 lets ONNX decide).                 |
-| `intraOpNumThreads`      |                          `number`                          |      `0`       | Number of intra-op threads (0 lets ONNX decide).                 |
+| Property                 |                            Type                            |    Default     | Description                                           |
+| :----------------------- | :--------------------------------------------------------: | :------------: | :---------------------------------------------------- |
+| `executionProviders`     |                         `string[]`                         |   `['cpu']`    | Execution providers to use (e.g., `['cpu']`).         |
+| `graphOptimizationLevel` | `'disabled' \| 'basic' \| 'extended' \| 'layout' \| 'all'` |    `'all'`     | Graph optimization level.                             |
+| `enableCpuMemArena`      |                         `boolean`                          |     `true`     | Enable CPU memory arena for better memory management. |
+| `enableMemPattern`       |                         `boolean`                          |     `true`     | Enable memory pattern optimization.                   |
+| `executionMode`          |                `'sequential' \| 'parallel'`                | `'sequential'` | Execution mode for the session.                       |
+| `interOpNumThreads`      |                          `number`                          |      `0`       | Number of inter-op threads (0 lets ONNX decide).      |
+| `intraOpNumThreads`      |                          `number`                          |      `0`       | Number of intra-op threads (0 lets ONNX decide).      |
 
 ## Benchmark
 
-Run `bun task bench`. 
+Run `bun task bench`.
 
 ```bash
 > bun task bench
+$ bun scripts/task.ts bench
+Running benchmark: index.bench.ts
+clk: ~3.01 GHz
+cpu: Apple M1
+runtime: bun 1.3.7 (arm64-darwin)
+
+benchmark                   avg (min … max) p75 / p99    (min … top 1%)
+------------------------------------------- -------------------------------
+layout analysis infer        654.18 ms/iter 653.32 ms        █
+                    (647.90 ms … 672.03 ms) 663.30 ms      ███
+                    (  0.00  b …  61.41 mb)  11.63 mb ██▁█▁███▁▁▁▁▁▁▁▁▁▁▁▁█
 ```
 
 ## Contributing
