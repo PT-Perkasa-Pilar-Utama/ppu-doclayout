@@ -1,0 +1,29 @@
+{
+  "name": "@snowfluke/ppu-doclayout",
+  "version": "1.0.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./web": "./src/web/index.ts"
+  },
+  "publish": {
+    "include": [
+      "LICENSE",
+      "README.md",
+      "package.json",
+      "tsconfig.json",
+      "src/**/*.ts"
+    ],
+    "exclude": [
+      "tests",
+      "assets",
+      "scripts",
+      "lib",
+      "benchmarks",
+      "examples",
+      "models",
+      "out",
+      ".claude"
+    ]
+  }
+}

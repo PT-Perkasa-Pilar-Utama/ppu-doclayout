@@ -1,0 +1,12 @@
+# Packages and locks
+node_modules
+bun.lock
+
+# Output files
+lib
+out/*
+dist/*
+
+*.traineddata
+.DS_Store
+instructions.md
