@@ -64,9 +64,9 @@ describe("Web DocLayoutService instantiation", () => {
     const { DocLayoutService } = await import("../src/web/index.js");
 
     const service = new DocLayoutService();
-    expect(
-      service.analyze(new ArrayBuffer(10) as any),
-    ).rejects.toThrow("Initialization is handled proactively");
+    expect(service.analyze(new ArrayBuffer(10) as any)).rejects.toThrow(
+      "Service not initialized. Call initialize() before analyze().",
+    );
   });
 
   test("destroy is safe to call without initialization", async () => {
@@ -80,9 +80,7 @@ describe("Web DocLayoutService instantiation", () => {
 
 describe("Web services do not import Node-specific modules", () => {
   test("web doclayout service file does not import fs, path, or os", async () => {
-    const content = await Bun.file(
-      "./src/web/doclayout.service.web.ts",
-    ).text();
+    const content = await Bun.file("./src/web/doclayout.service.web.ts").text();
     expect(content).not.toContain('from "fs"');
     expect(content).not.toContain('from "path"');
     expect(content).not.toContain('from "os"');
@@ -98,9 +96,7 @@ describe("Web services do not import Node-specific modules", () => {
   });
 
   test("web services use onnxruntime-web", async () => {
-    const service = await Bun.file(
-      "./src/web/doclayout.service.web.ts",
-    ).text();
+    const service = await Bun.file("./src/web/doclayout.service.web.ts").text();
     expect(service).toContain("onnxruntime-web");
   });
 });
