@@ -1,767 +1,1225 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Interactive demo of ppu-doclayout — a lightweight PP-DocLayout implementation for the browser." />
-  <title>ppu-doclayout — Interactive Demo</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --bg-primary: #0a0a0f;
-      --bg-secondary: #12121a;
-      --bg-card: #1a1a26;
-      --bg-card-hover: #22222e;
-      --border: #2a2a3a;
-      --border-active: #6366f1;
-      --text-primary: #e8e8f0;
-      --text-secondary: #9898b0;
-      --text-muted: #68688a;
-      --accent: #6366f1;
-      --accent-glow: rgba(99, 102, 241, 0.25);
-      --accent-secondary: #818cf8;
-      --success: #34d399;
-      --warning: #fbbf24;
-      --error: #f87171;
-      --radius: 12px;
-      --radius-sm: 8px;
-      --radius-xs: 6px;
-      --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
-      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      --sidebar-w: 280px;
-    }
-
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      min-height: 100vh;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* --- Top Bar --- */
-    .topbar {
-      background: linear-gradient(180deg, rgba(99, 102, 241, 0.08) 0%, transparent 100%);
-      border-bottom: 1px solid var(--border);
-      padding: 1rem 1.5rem;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      backdrop-filter: blur(12px);
-      background-color: rgba(10, 10, 15, 0.85);
-    }
-
-    .topbar-brand {
-      display: flex; align-items: center; gap: 0.6rem;
-      font-size: 1rem; font-weight: 700; letter-spacing: -0.02em;
-      color: var(--text-primary); margin-right: auto;
-    }
-
-    .topbar-brand svg { width: 18px; height: 18px; color: var(--accent-secondary); }
-
-    .topbar-badge {
-      font-size: 0.65rem; font-weight: 500;
-      padding: 0.2rem 0.55rem;
-      background: rgba(99, 102, 241, 0.12);
-      border: 1px solid rgba(99, 102, 241, 0.2);
-      border-radius: 100px;
-      color: var(--accent-secondary);
-    }
-
-    .topbar-links {
-      display: flex; align-items: center; gap: 0.75rem; margin-left: 0.5rem;
-    }
-    .topbar-links a {
-      color: var(--text-secondary); transition: color var(--transition);
-      display: flex; align-items: center; justify-content: center;
-    }
-    .topbar-links a:hover { color: var(--text-primary); }
-    .topbar-links svg { width: 18px; height: 18px; }
-
-    .status-indicator {
-      display: flex; align-items: center; gap: 0.5rem;
-      font-size: 0.75rem; color: var(--text-secondary);
-    }
-
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
-    .status-dot.ready { background: var(--success); box-shadow: 0 0 8px rgba(52, 211, 153, 0.4); }
-    .status-dot.loading { background: var(--warning); animation: pulse 1.2s ease-in-out infinite; }
-    .status-dot.error { background: var(--error); }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-
-    .upload-row {
-      display: flex; align-items: center; gap: 0.75rem;
-    }
-
-    .btn-upload {
-      display: flex; align-items: center; gap: 0.4rem;
-      padding: 0.5rem 1rem; border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--bg-card); color: var(--text-primary);
-      font-family: inherit; font-size: 0.8rem; font-weight: 500;
-      cursor: pointer; transition: all var(--transition);
-    }
-    .btn-upload:hover { border-color: var(--accent); background: var(--bg-card-hover); }
-    .btn-upload svg { width: 15px; height: 15px; }
-
-    .btn-process {
-      display: flex; align-items: center; gap: 0.4rem;
-      padding: 0.5rem 1.2rem; border: none; border-radius: var(--radius-sm);
-      background: linear-gradient(135deg, var(--accent) 0%, #4f46e5 100%);
-      color: white; font-family: inherit; font-size: 0.8rem; font-weight: 600;
-      cursor: pointer; transition: all var(--transition);
-    }
-    .btn-process:hover { transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
-    .btn-process:active { transform: translateY(0); }
-    .btn-process:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
-
-    .file-name {
-      font-size: 0.75rem; color: var(--text-muted);
-      font-family: 'JetBrains Mono', monospace;
-      max-width: 200px; overflow: hidden;
-      text-overflow: ellipsis; white-space: nowrap;
-    }
-
-    #file-input { display: none; }
-
-    /* --- Main Layout --- */
-    .app {
-      display: grid;
-      grid-template-columns: var(--sidebar-w) 1fr;
-      height: calc(100vh - 57px);
-    }
-
-    @media (max-width: 800px) {
-      .app { grid-template-columns: 1fr; height: auto; }
-      .sidebar { max-height: 40vh; }
-    }
-
-    /* --- Sidebar --- */
-    .sidebar {
-      border-right: 1px solid var(--border);
-      background: var(--bg-secondary);
-      overflow-y: auto;
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-
-    .sidebar::-webkit-scrollbar { width: 4px; }
-    .sidebar::-webkit-scrollbar-track { background: transparent; }
-    .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-
-    .section-title {
-      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--text-muted);
-      margin-bottom: 0.6rem; padding: 0 0.25rem;
-    }
-
-    .input-group { margin-bottom: 0.8rem; }
-    .input-label { display: block; font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 0.3rem; margin-left: 0.2rem; }
-    .input-field {
-      width: 100%; padding: 0.5rem 0.6rem;
-      background: var(--bg-primary); border: 1px solid var(--border);
-      border-radius: var(--radius-xs); color: var(--text-primary);
-      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
-      transition: border-color var(--transition);
-    }
-    .input-field:focus { outline: none; border-color: var(--accent); }
-
-    .checkbox-label {
-      display: flex; align-items: center; font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 0.8rem; margin-left: 0.2rem; cursor: pointer;
-    }
-    .input-checkbox { margin-right: 0.4rem; }
-
-    .btn-apply {
-      width: 100%; padding: 0.55rem; border: none; border-radius: var(--radius-xs);
-      background: rgba(99, 102, 241, 0.15); color: var(--accent-secondary);
-      font-weight: 600; font-size: 0.75rem; cursor: pointer; transition: all var(--transition);
-      margin-top: 0.5rem;
-    }
-    .btn-apply:hover { background: rgba(99, 102, 241, 0.25); }
-
-    /* Sample Images */
-    .sample-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;
-    }
-    .sample-thumb {
-      border: 2px solid var(--border); border-radius: var(--radius-xs);
-      cursor: pointer; transition: all var(--transition); overflow: hidden;
-      position: relative; aspect-ratio: 3/4;
-    }
-    .sample-thumb:hover { border-color: var(--accent); transform: scale(1.02); }
-    .sample-thumb.active { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
-    .sample-thumb img {
-      width: 100%; height: 100%; object-fit: cover;
-    }
-    .sample-thumb-label {
-      position: absolute; bottom: 0; left: 0; right: 0;
-      padding: 0.2rem 0.4rem; background: rgba(0,0,0,0.7);
-      font-size: 0.55rem; color: var(--text-secondary);
-      text-align: center; font-family: 'JetBrains Mono', monospace;
-    }
-
-    /* --- Content Area --- */
-    .content {
-      display: grid;
-      grid-template-columns: 1fr 350px;
-      overflow: hidden;
-    }
-
-    @media (max-width: 1024px) {
-      .content { grid-template-columns: 1fr; grid-template-rows: 50vh 50vh; overflow-y: auto; }
-    }
-
-    .canvas-area {
-      flex: 1; display: flex;
-      background: var(--border);
-      min-height: 0;
-    }
-
-    .canvas-panel {
-      position: relative; background: var(--bg-primary);
-      display: flex; align-items: center; justify-content: center;
-      overflow: hidden; min-height: 250px;
-      flex: 1;
-    }
-
-    .canvas-container {
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .canvas-panel canvas {
-      position: absolute;
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
-
-    .overlay-canvas { pointer-events: none; }
-
-    .canvas-label {
-      position: absolute; top: 0.6rem; left: 0.6rem;
-      padding: 0.2rem 0.6rem; background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(8px); border-radius: 100px;
-      font-size: 0.65rem; font-weight: 500; color: var(--text-secondary); z-index: 2;
-    }
-
-    .placeholder {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 0.5rem; text-align: center; color: var(--text-muted);
-      position: absolute; z-index: 10;
-    }
-    .placeholder svg { width: 36px; height: 36px; opacity: 0.25; }
-    .placeholder p { font-size: 0.78rem; }
-
-    .timing-badge {
-      position: absolute; bottom: 0.6rem; right: 0.6rem;
-      padding: 0.2rem 0.6rem; background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(8px); border-radius: 100px;
-      font-size: 0.65rem; font-family: 'JetBrains Mono', monospace;
-      color: var(--success); z-index: 2; display: none;
-    }
-
-    /* Results Details Panel */
-    .results-details {
-      border-left: 1px solid var(--border);
-      background: var(--bg-secondary);
-      display: flex; flex-direction: column;
-      overflow: hidden;
-    }
-
-    .results-tabs {
-      display: flex; border-bottom: 1px solid var(--border);
-      background: var(--bg-card);
-    }
-    .tab-btn {
-      flex: 1; padding: 0.75rem; border: none; background: transparent;
-      color: var(--text-muted); font-size: 0.75rem; font-weight: 600;
-      cursor: pointer; border-bottom: 2px solid transparent; transition: all var(--transition);
-    }
-    .tab-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.02); }
-    .tab-btn.active { color: var(--accent-secondary); border-bottom-color: var(--accent); }
-
-    .tab-content {
-      display: none; flex: 1; overflow-y: auto; padding: 1rem;
-    }
-    .tab-content.active { display: block; }
-
-    .json-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;
-    }
-    .btn-copy {
-      display: flex; align-items: center; gap: 0.35rem;
-      padding: 0.3rem 0.7rem; border: 1px solid var(--border);
-      border-radius: var(--radius-xs); background: var(--bg-card);
-      color: var(--text-secondary); font-family: inherit;
-      font-size: 0.7rem; font-weight: 500; cursor: pointer;
-      transition: all var(--transition);
-    }
-    .btn-copy:hover { border-color: var(--accent); color: var(--text-primary); }
-    .btn-copy.copied { border-color: var(--success); color: var(--success); }
-    .btn-copy svg { width: 13px; height: 13px; }
-
-    #json-result {
-      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #a6accd;
-      background: transparent; margin: 0; white-space: pre-wrap; word-wrap: break-word;
-    }
-
-    .results-list {
-      display: flex; flex-direction: column; gap: 0.35rem; list-style: none;
-    }
-    .result-item {
-      display: flex; flex-direction: column; gap: 0.25rem;
-      padding: 0.5rem; background: var(--bg-card);
-      border: 1px solid var(--border); border-radius: var(--radius-xs);
-      border-left: 3px solid transparent;
-    }
-    .result-header { display: flex; justify-content: space-between; align-items: center; }
-    .result-label { font-size: 0.78rem; font-weight: 600; color: var(--text-primary); }
-    .result-score { font-size: 0.65rem; color: var(--success); font-family: 'JetBrains Mono', monospace; }
-    .result-box { font-size: 0.62rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
-
-    /* Dropzone overlay */
-    .dropzone-overlay {
-      position: fixed; inset: 0; z-index: 999;
-      background: rgba(99, 102, 241, 0.08);
-      border: 3px dashed var(--accent);
-      display: none; align-items: center; justify-content: center;
-      pointer-events: none;
-    }
-    .dropzone-overlay.visible { display: flex; }
-    .dropzone-overlay-text {
-      padding: 1rem 2rem; background: var(--bg-card);
-      border-radius: var(--radius); font-size: 1rem;
-      font-weight: 600; color: var(--accent-secondary);
-      box-shadow: var(--shadow);
-    }
-
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .fade-in { animation: fadeIn 0.3s ease-out forwards; }
-  </style>
-</head>
-<body>
-
-  <div class="dropzone-overlay" id="drop-overlay">
-    <div class="dropzone-overlay-text">📄 Drop image to analyze layout</div>
-  </div>
-
-  <nav class="topbar">
-    <div class="topbar-brand">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-      ppu-doclayout
-      <span class="topbar-badge">Web</span>
-      <div class="topbar-links">
-        <a href="https://github.com/PT-Perkasa-Pilar-Utama/ppu-doclayout" target="_blank" rel="noopener noreferrer" title="GitHub">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
-        </a>
-        <a href="https://www.npmjs.com/package/ppu-doclayout" target="_blank" rel="noopener noreferrer" title="npm">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M0 7.334v8h6.666v1.332H12v-1.332h12v-8H0zm6.666 6.664H3.334v-4h3.332v4zm4 1.336H8V8.668h2.666v6.666zm10.666-1.336H14.666v-4h2.666v4h1.334v-4h2.666v4z"/></svg>
-        </a>
-      </div>
-    </div>
-
-    <div class="upload-row">
-      <button class="btn-upload" id="btn-upload">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        Upload Image
-      </button>
-      <span class="file-name" id="file-name"></span>
-      <input type="file" id="file-input" accept="image/*" />
-      <button class="btn-process" id="btn-process" disabled>▶ Analyze</button>
-    </div>
-
-    <div class="status-indicator">
-      <div class="status-dot loading" id="status-dot"></div>
-      <span id="status-text">Loading Model…</span>
-    </div>
-  </nav>
-
-  <div class="app">
-    <aside class="sidebar">
-      <div>
-        <div class="section-title">Sample Images</div>
-        <div class="sample-grid" id="sample-grid">
-          <div class="sample-thumb" data-src="assets/paper-1.png">
-            <img src="assets/paper-1.png" alt="paper-1" loading="lazy" />
-            <div class="sample-thumb-label">paper-1</div>
-          </div>
-          <div class="sample-thumb" data-src="assets/paper-2.png">
-            <img src="assets/paper-2.png" alt="paper-2" loading="lazy" />
-            <div class="sample-thumb-label">paper-2</div>
-          </div>
-          <div class="sample-thumb" data-src="assets/resume-1.png">
-            <img src="assets/resume-1.png" alt="resume-1" loading="lazy" />
-            <div class="sample-thumb-label">resume-1</div>
-          </div>
-          <div class="sample-thumb" data-src="assets/book-1.png">
-            <img src="assets/book-1.png" alt="book-1" loading="lazy" />
-            <div class="sample-thumb-label">book-1</div>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <div class="section-title">Configuration</div>
-        <div class="input-group">
-          <label class="input-label">Model URL</label>
-          <input type="text" id="cfg-model-url" class="input-field" placeholder="Default GitHub Release" />
-        </div>
-        <div class="input-group">
-          <label class="input-label">Confidence Threshold</label>
-          <input type="number" id="cfg-threshold" class="input-field" step="0.05" min="0" max="1" placeholder="0.5" />
-        </div>
-        <label class="checkbox-label"><input type="checkbox" id="cfg-verbose" class="input-checkbox" /> Verbose Logging (Console)</label>
-        <button class="btn-apply" id="btn-apply-config">Apply Configuration</button>
-      </div>
-    </aside>
-
-    <div class="content">
-      <div class="canvas-area">
-        <div class="canvas-panel" id="result-panel">
-          <div class="canvas-label">Image Input</div>
-          <div class="placeholder" id="result-placeholder">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            <p>Upload or select a sample image to begin</p>
-          </div>
-          <div class="canvas-container" id="canvas-container" style="display:none;">
-            <canvas id="result-canvas"></canvas>
-            <canvas id="overlay-canvas" class="overlay-canvas"></canvas>
-          </div>
-          <div class="timing-badge" id="timing-badge"></div>
-        </div>
-      </div>
-
-      <div class="results-details">
-        <div class="results-tabs">
-          <button class="tab-btn active" data-tab="list">List</button>
-          <button class="tab-btn" data-tab="json">JSON</button>
-        </div>
-
-        <div class="tab-content active" id="tab-list">
-          <div class="section-title" id="results-title" style="display: none; padding-left: 0;">Layout Analysis Results</div>
-          <ul class="results-list" id="results-list"></ul>
-        </div>
-
-        <div class="tab-content" id="tab-json">
-          <div class="json-header">
-            <div class="section-title" style="margin:0;">JSON Output</div>
-            <button class="btn-copy" id="btn-copy-json" style="padding: 0.2rem 0.5rem;">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span id="copy-json-label" style="font-size:0.65rem;">Copy</span>
-            </button>
-          </div>
-          <pre id="json-result">// Inference output will appear here</pre>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script type="importmap">
-    {
-      "imports": {
-        "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.2/dist/ort.all.bundle.min.mjs",
-        "ppu-ocv/web": "https://cdn.jsdelivr.net/npm/ppu-ocv@3/index.web.js",
-        "ppu-ocv/canvas": "https://cdn.jsdelivr.net/npm/ppu-ocv@3/canvas.js"
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Interactive demo of ppu-doclayout — a lightweight PP-DocLayout implementation for the browser."
+    />
+    <title>ppu-doclayout — Interactive Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
       }
-    }
-  </script>
-  <script type="module">
-    let DocLayoutService;
-    try {
-      const local = await import('./lib/web/index.js');
-      DocLayoutService = local.DocLayoutService;
-    } catch (e) {
-      console.warn("Local build failed to load:", e);
-      console.log("Falling back to CDN...");
-      const cdn = await import('https://cdn.jsdelivr.net/npm/ppu-doclayout@1/web/index.js');
-      DocLayoutService = cdn.DocLayoutService;
-    }
 
-    // -- Distinct HSL colors for each label class --
-    const LABEL_COLORS = {};
-    const LABELS = [
-      "abstract", "algorithm", "aside_text", "chart", "content",
-      "display_formula", "doc_title", "figure_title", "footer", "footer_image",
-      "footnote", "formula_number", "header", "header_image", "image",
-      "inline_formula", "number", "paragraph_title", "reference", "reference_content",
-      "seal", "table", "text", "vertical_text", "vision_footnote"
-    ];
-    LABELS.forEach((label, i) => {
-      const hue = Math.round((i / LABELS.length) * 360);
-      LABEL_COLORS[label] = `hsl(${hue}, 85%, 55%)`;
-    });
+      :root {
+        --bg-primary: #0a0a0f;
+        --bg-secondary: #12121a;
+        --bg-card: #1a1a26;
+        --bg-card-hover: #22222e;
+        --border: #2a2a3a;
+        --border-active: #6366f1;
+        --text-primary: #e8e8f0;
+        --text-secondary: #9898b0;
+        --text-muted: #68688a;
+        --accent: #6366f1;
+        --accent-glow: rgba(99, 102, 241, 0.25);
+        --accent-secondary: #818cf8;
+        --success: #34d399;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --radius: 12px;
+        --radius-sm: 8px;
+        --radius-xs: 6px;
+        --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+        --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        --sidebar-w: 280px;
+      }
 
-    // -- DOM refs --
-    const btnUpload         = document.getElementById('btn-upload');
-    const fileInput         = document.getElementById('file-input');
-    const fileNameEl        = document.getElementById('file-name');
-    const btnProcess        = document.getElementById('btn-process');
-    const statusDot         = document.getElementById('status-dot');
-    const statusText        = document.getElementById('status-text');
-    const resultCanvas      = document.getElementById('result-canvas');
-    const overlayCanvas     = document.getElementById('overlay-canvas');
-    const canvasContainer   = document.getElementById('canvas-container');
-    const resultPlaceholder = document.getElementById('result-placeholder');
-    const timingBadge       = document.getElementById('timing-badge');
-    const dropOverlay       = document.getElementById('drop-overlay');
-    const resultsList       = document.getElementById('results-list');
-    const resultsTitle      = document.getElementById('results-title');
-    const jsonResult        = document.getElementById('json-result');
-    const sampleGrid        = document.getElementById('sample-grid');
-    const cfgModelUrl       = document.getElementById('cfg-model-url');
-    const cfgThreshold      = document.getElementById('cfg-threshold');
-    const cfgVerbose        = document.getElementById('cfg-verbose');
-    const btnApplyConfig    = document.getElementById('btn-apply-config');
-    const btnCopyJson       = document.getElementById('btn-copy-json');
-    const copyJsonLabel     = document.getElementById('copy-json-label');
+      body {
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        min-height: 100vh;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
 
-    let loadedImage = null;
-    let layoutService = null;
+      /* --- Top Bar --- */
+      .topbar {
+        background: linear-gradient(
+          180deg,
+          rgba(99, 102, 241, 0.08) 0%,
+          transparent 100%
+        );
+        border-bottom: 1px solid var(--border);
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        backdrop-filter: blur(12px);
+        background-color: rgba(10, 10, 15, 0.85);
+      }
 
-    // -- Tabs --
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-        const target = e.target.getAttribute('data-tab');
-        e.target.classList.add('active');
-        document.getElementById(`tab-${target}`).classList.add('active');
+      .topbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        margin-right: auto;
+      }
+
+      .topbar-brand svg {
+        width: 18px;
+        height: 18px;
+        color: var(--accent-secondary);
+      }
+
+      .topbar-badge {
+        font-size: 0.65rem;
+        font-weight: 500;
+        padding: 0.2rem 0.55rem;
+        background: rgba(99, 102, 241, 0.12);
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        border-radius: 100px;
+        color: var(--accent-secondary);
+      }
+
+      .topbar-links {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-left: 0.5rem;
+      }
+      .topbar-links a {
+        color: var(--text-secondary);
+        transition: color var(--transition);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .topbar-links a:hover {
+        color: var(--text-primary);
+      }
+      .topbar-links svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .status-indicator {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        flex-shrink: 0;
+      }
+      .status-dot.ready {
+        background: var(--success);
+        box-shadow: 0 0 8px rgba(52, 211, 153, 0.4);
+      }
+      .status-dot.loading {
+        background: var(--warning);
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      .status-dot.error {
+        background: var(--error);
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      .upload-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .btn-upload {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--bg-card);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all var(--transition);
+      }
+      .btn-upload:hover {
+        border-color: var(--accent);
+        background: var(--bg-card-hover);
+      }
+      .btn-upload svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .btn-process {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.5rem 1.2rem;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: linear-gradient(135deg, var(--accent) 0%, #4f46e5 100%);
+        color: white;
+        font-family: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all var(--transition);
+      }
+      .btn-process:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 20px var(--accent-glow);
+      }
+      .btn-process:active {
+        transform: translateY(0);
+      }
+      .btn-process:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+      }
+
+      .file-name {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        font-family: "JetBrains Mono", monospace;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      #file-input {
+        display: none;
+      }
+
+      /* --- Main Layout --- */
+      .app {
+        display: grid;
+        grid-template-columns: var(--sidebar-w) 1fr;
+        height: calc(100vh - 57px);
+      }
+
+      @media (max-width: 800px) {
+        .app {
+          grid-template-columns: 1fr;
+          height: auto;
+        }
+        .sidebar {
+          max-height: 40vh;
+        }
+      }
+
+      /* --- Sidebar --- */
+      .sidebar {
+        border-right: 1px solid var(--border);
+        background: var(--bg-secondary);
+        overflow-y: auto;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      .sidebar::-webkit-scrollbar {
+        width: 4px;
+      }
+      .sidebar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .sidebar::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      .section-title {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 0.6rem;
+        padding: 0 0.25rem;
+      }
+
+      .input-group {
+        margin-bottom: 0.8rem;
+      }
+      .input-label {
+        display: block;
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.3rem;
+        margin-left: 0.2rem;
+      }
+      .input-field {
+        width: 100%;
+        padding: 0.5rem 0.6rem;
+        background: var(--bg-primary);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xs);
+        color: var(--text-primary);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.7rem;
+        transition: border-color var(--transition);
+      }
+      .input-field:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      .checkbox-label {
+        display: flex;
+        align-items: center;
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.8rem;
+        margin-left: 0.2rem;
+        cursor: pointer;
+      }
+      .input-checkbox {
+        margin-right: 0.4rem;
+      }
+
+      .btn-apply {
+        width: 100%;
+        padding: 0.55rem;
+        border: none;
+        border-radius: var(--radius-xs);
+        background: rgba(99, 102, 241, 0.15);
+        color: var(--accent-secondary);
+        font-weight: 600;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: all var(--transition);
+        margin-top: 0.5rem;
+      }
+      .btn-apply:hover {
+        background: rgba(99, 102, 241, 0.25);
+      }
+
+      /* Sample Images */
+      .sample-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+      }
+      .sample-thumb {
+        border: 2px solid var(--border);
+        border-radius: var(--radius-xs);
+        cursor: pointer;
+        transition: all var(--transition);
+        overflow: hidden;
+        position: relative;
+        aspect-ratio: 3/4;
+      }
+      .sample-thumb:hover {
+        border-color: var(--accent);
+        transform: scale(1.02);
+      }
+      .sample-thumb.active {
+        border-color: var(--accent);
+        box-shadow: 0 0 12px var(--accent-glow);
+      }
+      .sample-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .sample-thumb-label {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 0.2rem 0.4rem;
+        background: rgba(0, 0, 0, 0.7);
+        font-size: 0.55rem;
+        color: var(--text-secondary);
+        text-align: center;
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      /* --- Content Area --- */
+      .content {
+        display: grid;
+        grid-template-columns: 1fr 350px;
+        overflow: hidden;
+      }
+
+      @media (max-width: 1024px) {
+        .content {
+          grid-template-columns: 1fr;
+          grid-template-rows: 50vh 50vh;
+          overflow-y: auto;
+        }
+      }
+
+      .canvas-area {
+        flex: 1;
+        display: flex;
+        background: var(--border);
+        min-height: 0;
+      }
+
+      .canvas-panel {
+        position: relative;
+        background: var(--bg-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        min-height: 250px;
+        flex: 1;
+      }
+
+      .canvas-container {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .canvas-panel canvas {
+        position: absolute;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+
+      .overlay-canvas {
+        pointer-events: none;
+      }
+
+      .canvas-label {
+        position: absolute;
+        top: 0.6rem;
+        left: 0.6rem;
+        padding: 0.2rem 0.6rem;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(8px);
+        border-radius: 100px;
+        font-size: 0.65rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        z-index: 2;
+      }
+
+      .placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        text-align: center;
+        color: var(--text-muted);
+        position: absolute;
+        z-index: 10;
+      }
+      .placeholder svg {
+        width: 36px;
+        height: 36px;
+        opacity: 0.25;
+      }
+      .placeholder p {
+        font-size: 0.78rem;
+      }
+
+      .timing-badge {
+        position: absolute;
+        bottom: 0.6rem;
+        right: 0.6rem;
+        padding: 0.2rem 0.6rem;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(8px);
+        border-radius: 100px;
+        font-size: 0.65rem;
+        font-family: "JetBrains Mono", monospace;
+        color: var(--success);
+        z-index: 2;
+        display: none;
+      }
+
+      /* Results Details Panel */
+      .results-details {
+        border-left: 1px solid var(--border);
+        background: var(--bg-secondary);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .results-tabs {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-card);
+      }
+      .tab-btn {
+        flex: 1;
+        padding: 0.75rem;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        transition: all var(--transition);
+      }
+      .tab-btn:hover {
+        color: var(--text-primary);
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .tab-btn.active {
+        color: var(--accent-secondary);
+        border-bottom-color: var(--accent);
+      }
+
+      .tab-content {
+        display: none;
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+      }
+      .tab-content.active {
+        display: block;
+      }
+
+      .json-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+      }
+      .btn-copy {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.3rem 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xs);
+        background: var(--bg-card);
+        color: var(--text-secondary);
+        font-family: inherit;
+        font-size: 0.7rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all var(--transition);
+      }
+      .btn-copy:hover {
+        border-color: var(--accent);
+        color: var(--text-primary);
+      }
+      .btn-copy.copied {
+        border-color: var(--success);
+        color: var(--success);
+      }
+      .btn-copy svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      #json-result {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.7rem;
+        color: #a6accd;
+        background: transparent;
+        margin: 0;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      .results-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        list-style: none;
+      }
+      .result-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 0.5rem;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xs);
+        border-left: 3px solid transparent;
+      }
+      .result-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .result-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+      .result-score {
+        font-size: 0.65rem;
+        color: var(--success);
+        font-family: "JetBrains Mono", monospace;
+      }
+      .result-box {
+        font-size: 0.62rem;
+        color: var(--text-muted);
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      /* Dropzone overlay */
+      .dropzone-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        background: rgba(99, 102, 241, 0.08);
+        border: 3px dashed var(--accent);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .dropzone-overlay.visible {
+        display: flex;
+      }
+      .dropzone-overlay-text {
+        padding: 1rem 2rem;
+        background: var(--bg-card);
+        border-radius: var(--radius);
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--accent-secondary);
+        box-shadow: var(--shadow);
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .fade-in {
+        animation: fadeIn 0.3s ease-out forwards;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dropzone-overlay" id="drop-overlay">
+      <div class="dropzone-overlay-text">📄 Drop image to analyze layout</div>
+    </div>
+
+    <nav class="topbar">
+      <div class="topbar-brand">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+        </svg>
+        ppu-doclayout
+        <span class="topbar-badge">Web</span>
+        <div class="topbar-links">
+          <a
+            href="https://github.com/PT-Perkasa-Pilar-Utama/ppu-doclayout"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="GitHub"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"
+              ></path>
+            </svg>
+          </a>
+          <a
+            href="https://www.npmjs.com/package/ppu-doclayout"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="npm"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M0 7.334v8h6.666v1.332H12v-1.332h12v-8H0zm6.666 6.664H3.334v-4h3.332v4zm4 1.336H8V8.668h2.666v6.666zm10.666-1.336H14.666v-4h2.666v4h1.334v-4h2.666v4z"
+              />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="upload-row">
+        <button class="btn-upload" id="btn-upload">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          Upload Image
+        </button>
+        <span class="file-name" id="file-name"></span>
+        <input type="file" id="file-input" accept="image/*" />
+        <button class="btn-process" id="btn-process" disabled>▶ Analyze</button>
+      </div>
+
+      <div class="status-indicator">
+        <div class="status-dot loading" id="status-dot"></div>
+        <span id="status-text">Loading Model…</span>
+      </div>
+    </nav>
+
+    <div class="app">
+      <aside class="sidebar">
+        <div>
+          <div class="section-title">Sample Images</div>
+          <div class="sample-grid" id="sample-grid">
+            <div class="sample-thumb" data-src="assets/paper-1.png">
+              <img src="assets/paper-1.png" alt="paper-1" loading="lazy" />
+              <div class="sample-thumb-label">paper-1</div>
+            </div>
+            <div class="sample-thumb" data-src="assets/paper-2.png">
+              <img src="assets/paper-2.png" alt="paper-2" loading="lazy" />
+              <div class="sample-thumb-label">paper-2</div>
+            </div>
+            <div class="sample-thumb" data-src="assets/resume-1.png">
+              <img src="assets/resume-1.png" alt="resume-1" loading="lazy" />
+              <div class="sample-thumb-label">resume-1</div>
+            </div>
+            <div class="sample-thumb" data-src="assets/book-1.png">
+              <img src="assets/book-1.png" alt="book-1" loading="lazy" />
+              <div class="sample-thumb-label">book-1</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">Configuration</div>
+          <div class="input-group">
+            <label class="input-label">Model URL</label>
+            <input
+              type="text"
+              id="cfg-model-url"
+              class="input-field"
+              placeholder="Default GitHub Release"
+            />
+          </div>
+          <div class="input-group">
+            <label class="input-label">Confidence Threshold</label>
+            <input
+              type="number"
+              id="cfg-threshold"
+              class="input-field"
+              step="0.05"
+              min="0"
+              max="1"
+              placeholder="0.5"
+            />
+          </div>
+          <label class="checkbox-label"
+            ><input type="checkbox" id="cfg-verbose" class="input-checkbox" />
+            Verbose Logging (Console)</label
+          >
+          <button class="btn-apply" id="btn-apply-config">
+            Apply Configuration
+          </button>
+        </div>
+      </aside>
+
+      <div class="content">
+        <div class="canvas-area">
+          <div class="canvas-panel" id="result-panel">
+            <div class="canvas-label">Image Input</div>
+            <div class="placeholder" id="result-placeholder">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              <p>Upload or select a sample image to begin</p>
+            </div>
+            <div
+              class="canvas-container"
+              id="canvas-container"
+              style="display: none"
+            >
+              <canvas id="result-canvas"></canvas>
+              <canvas id="overlay-canvas" class="overlay-canvas"></canvas>
+            </div>
+            <div class="timing-badge" id="timing-badge"></div>
+          </div>
+        </div>
+
+        <div class="results-details">
+          <div class="results-tabs">
+            <button class="tab-btn active" data-tab="list">List</button>
+            <button class="tab-btn" data-tab="json">JSON</button>
+          </div>
+
+          <div class="tab-content active" id="tab-list">
+            <div
+              class="section-title"
+              id="results-title"
+              style="display: none; padding-left: 0"
+            >
+              Layout Analysis Results
+            </div>
+            <ul class="results-list" id="results-list"></ul>
+          </div>
+
+          <div class="tab-content" id="tab-json">
+            <div class="json-header">
+              <div class="section-title" style="margin: 0">JSON Output</div>
+              <button
+                class="btn-copy"
+                id="btn-copy-json"
+                style="padding: 0.2rem 0.5rem"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  width="12"
+                  height="12"
+                >
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path
+                    d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                  />
+                </svg>
+                <span id="copy-json-label" style="font-size: 0.65rem"
+                  >Copy</span
+                >
+              </button>
+            </div>
+            <pre id="json-result">// Inference output will appear here</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.2/dist/ort.all.bundle.min.mjs",
+          "ppu-ocv/web": "https://cdn.jsdelivr.net/npm/ppu-ocv@3/index.web.js",
+          "ppu-ocv/canvas": "https://cdn.jsdelivr.net/npm/ppu-ocv@3/canvas.js"
+        }
+      }
+    </script>
+    <script type="module">
+      let DocLayoutService;
+      try {
+        const local = await import("./lib/web/index.js");
+        DocLayoutService = local.DocLayoutService;
+      } catch (e) {
+        console.warn("Local build failed to load:", e);
+        console.log("Falling back to CDN...");
+        const cdn =
+          await import("https://cdn.jsdelivr.net/npm/ppu-doclayout/web/index.js");
+        DocLayoutService = cdn.DocLayoutService;
+      }
+
+      // -- Distinct HSL colors for each label class --
+      const LABEL_COLORS = {};
+      const LABELS = [
+        "abstract",
+        "algorithm",
+        "aside_text",
+        "chart",
+        "content",
+        "display_formula",
+        "doc_title",
+        "figure_title",
+        "footer",
+        "footer_image",
+        "footnote",
+        "formula_number",
+        "header",
+        "header_image",
+        "image",
+        "inline_formula",
+        "number",
+        "paragraph_title",
+        "reference",
+        "reference_content",
+        "seal",
+        "table",
+        "text",
+        "vertical_text",
+        "vision_footnote",
+      ];
+      LABELS.forEach((label, i) => {
+        const hue = Math.round((i / LABELS.length) * 360);
+        LABEL_COLORS[label] = `hsl(${hue}, 85%, 55%)`;
       });
-    });
 
-    function setStatus(state, text) {
-      statusDot.className = 'status-dot ' + state;
-      statusText.textContent = text;
-    }
+      // -- DOM refs --
+      const btnUpload = document.getElementById("btn-upload");
+      const fileInput = document.getElementById("file-input");
+      const fileNameEl = document.getElementById("file-name");
+      const btnProcess = document.getElementById("btn-process");
+      const statusDot = document.getElementById("status-dot");
+      const statusText = document.getElementById("status-text");
+      const resultCanvas = document.getElementById("result-canvas");
+      const overlayCanvas = document.getElementById("overlay-canvas");
+      const canvasContainer = document.getElementById("canvas-container");
+      const resultPlaceholder = document.getElementById("result-placeholder");
+      const timingBadge = document.getElementById("timing-badge");
+      const dropOverlay = document.getElementById("drop-overlay");
+      const resultsList = document.getElementById("results-list");
+      const resultsTitle = document.getElementById("results-title");
+      const jsonResult = document.getElementById("json-result");
+      const sampleGrid = document.getElementById("sample-grid");
+      const cfgModelUrl = document.getElementById("cfg-model-url");
+      const cfgThreshold = document.getElementById("cfg-threshold");
+      const cfgVerbose = document.getElementById("cfg-verbose");
+      const btnApplyConfig = document.getElementById("btn-apply-config");
+      const btnCopyJson = document.getElementById("btn-copy-json");
+      const copyJsonLabel = document.getElementById("copy-json-label");
 
-    // -- Init Service --
-    async function initService(options = {}) {
-      setStatus('loading', 'Loading Model…');
-      if (layoutService) {
-        await layoutService.destroy();
+      let loadedImage = null;
+      let layoutService = null;
+
+      // -- Tabs --
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          document
+            .querySelectorAll(".tab-btn")
+            .forEach((b) => b.classList.remove("active"));
+          document
+            .querySelectorAll(".tab-content")
+            .forEach((c) => c.classList.remove("active"));
+          const target = e.target.getAttribute("data-tab");
+          e.target.classList.add("active");
+          document.getElementById(`tab-${target}`).classList.add("active");
+        });
+      });
+
+      function setStatus(state, text) {
+        statusDot.className = "status-dot " + state;
+        statusText.textContent = text;
       }
 
-      try {
-        layoutService = new DocLayoutService(options);
-        await layoutService.initialize();
-        setStatus('ready', 'Ready');
-        console.log('✅ Service initialized successfully');
-      } catch (err) {
-        layoutService = null;
-        setStatus('error', 'Initialization failed');
-        console.error('❌ Service failed to initialize:', err.message);
+      // -- Init Service --
+      async function initService(options = {}) {
+        setStatus("loading", "Loading Model…");
+        if (layoutService) {
+          await layoutService.destroy();
+        }
+
+        try {
+          layoutService = new DocLayoutService(options);
+          await layoutService.initialize();
+          setStatus("ready", "Ready");
+          console.log("✅ Service initialized successfully");
+        } catch (err) {
+          layoutService = null;
+          setStatus("error", "Initialization failed");
+          console.error("❌ Service failed to initialize:", err.message);
+        }
       }
-    }
 
-    initService();
+      initService();
 
-    // -- Copy JSON --
-    btnCopyJson.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(jsonResult.textContent);
-        copyJsonLabel.textContent = 'Copied!';
-        btnCopyJson.classList.add('copied');
-        setTimeout(() => { copyJsonLabel.textContent = 'Copy'; btnCopyJson.classList.remove('copied'); }, 1500);
-      } catch { console.error('Copy failed'); }
-    });
+      // -- Copy JSON --
+      btnCopyJson.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(jsonResult.textContent);
+          copyJsonLabel.textContent = "Copied!";
+          btnCopyJson.classList.add("copied");
+          setTimeout(() => {
+            copyJsonLabel.textContent = "Copy";
+            btnCopyJson.classList.remove("copied");
+          }, 1500);
+        } catch {
+          console.error("Copy failed");
+        }
+      });
 
-    // -- Apply Config --
-    btnApplyConfig.addEventListener('click', () => {
-      const options = { model: {}, detection: {}, debugging: {} };
-      if (cfgModelUrl.value.trim()) options.model.model = cfgModelUrl.value.trim();
-      if (cfgThreshold.value) options.detection.threshold = parseFloat(cfgThreshold.value);
-      if (cfgVerbose.checked) options.debugging.verbose = true;
-      console.log('⚙️ Applying new configuration...', options);
-      initService(options);
-    });
+      // -- Apply Config --
+      btnApplyConfig.addEventListener("click", () => {
+        const options = { model: {}, detection: {}, debugging: {} };
+        if (cfgModelUrl.value.trim())
+          options.model.model = cfgModelUrl.value.trim();
+        if (cfgThreshold.value)
+          options.detection.threshold = parseFloat(cfgThreshold.value);
+        if (cfgVerbose.checked) options.debugging.verbose = true;
+        console.log("⚙️ Applying new configuration...", options);
+        initService(options);
+      });
 
-    // -- Upload --
-    btnUpload.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files.length > 0) handleFile(e.target.files[0]);
-    });
+      // -- Upload --
+      btnUpload.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) handleFile(e.target.files[0]);
+      });
 
-    // -- Sample images --
-    sampleGrid.addEventListener('click', async (e) => {
-      const thumb = e.target.closest('.sample-thumb');
-      if (!thumb) return;
+      // -- Sample images --
+      sampleGrid.addEventListener("click", async (e) => {
+        const thumb = e.target.closest(".sample-thumb");
+        if (!thumb) return;
 
-      document.querySelectorAll('.sample-thumb').forEach(t => t.classList.remove('active'));
-      thumb.classList.add('active');
+        document
+          .querySelectorAll(".sample-thumb")
+          .forEach((t) => t.classList.remove("active"));
+        thumb.classList.add("active");
 
-      const src = thumb.getAttribute('data-src');
-      fileNameEl.textContent = src.split('/').pop();
-      setStatus('loading', 'Loading Image…');
+        const src = thumb.getAttribute("data-src");
+        fileNameEl.textContent = src.split("/").pop();
+        setStatus("loading", "Loading Image…");
 
-      try {
-        const response = await fetch(src);
-        const blob = await response.blob();
-        const file = new File([blob], src.split('/').pop(), { type: blob.type });
-        handleFile(file);
-      } catch (err) {
-        setStatus('error', 'Failed to load sample');
-        console.error(err);
+        try {
+          const response = await fetch(src);
+          const blob = await response.blob();
+          const file = new File([blob], src.split("/").pop(), {
+            type: blob.type,
+          });
+          handleFile(file);
+        } catch (err) {
+          setStatus("error", "Failed to load sample");
+          console.error(err);
+        }
+      });
+
+      // -- Drag & drop --
+      let dragCounter = 0;
+      document.addEventListener("dragenter", (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.add("visible");
+      });
+      document.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          dropOverlay.classList.remove("visible");
+        }
+      });
+      document.addEventListener("dragover", (e) => e.preventDefault());
+      document.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dropOverlay.classList.remove("visible");
+        if (e.dataTransfer.files.length > 0)
+          handleFile(e.dataTransfer.files[0]);
+      });
+
+      async function handleFile(file) {
+        if (!file.type.startsWith("image/")) {
+          setStatus("error", "Invalid file");
+          return;
+        }
+        setStatus("loading", "Loading Image…");
+        fileNameEl.textContent = file.name;
+        resultsList.innerHTML = "";
+        resultsTitle.style.display = "none";
+
+        const arrayBuffer = await file.arrayBuffer();
+        const blob = new Blob([arrayBuffer], { type: file.type });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          loadedImage = img;
+
+          resultCanvas.width = img.width;
+          resultCanvas.height = img.height;
+          overlayCanvas.width = img.width;
+          overlayCanvas.height = img.height;
+
+          const ctx = resultCanvas.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+
+          const overlayCtx = overlayCanvas.getContext("2d");
+          overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+          canvasContainer.style.display = "flex";
+          resultPlaceholder.style.display = "none";
+          URL.revokeObjectURL(url);
+          btnProcess.disabled = false;
+          setStatus("ready", `${img.width}×${img.height}`);
+        };
+        img.src = url;
       }
-    });
 
-    // -- Drag & drop --
-    let dragCounter = 0;
-    document.addEventListener('dragenter', (e) => { e.preventDefault(); dragCounter++; dropOverlay.classList.add('visible'); });
-    document.addEventListener('dragleave', (e) => { e.preventDefault(); dragCounter--; if (dragCounter <= 0) { dragCounter = 0; dropOverlay.classList.remove('visible'); } });
-    document.addEventListener('dragover', (e) => e.preventDefault());
-    document.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dragCounter = 0;
-      dropOverlay.classList.remove('visible');
-      if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
-    });
+      // -- Draw boxes --
+      function drawBoxes(boxes, elapsed) {
+        if (!boxes || !resultCanvas.width) return;
 
-    async function handleFile(file) {
-      if (!file.type.startsWith('image/')) { setStatus('error', 'Invalid file'); return; }
-      setStatus('loading', 'Loading Image…');
-      fileNameEl.textContent = file.name;
-      resultsList.innerHTML = '';
-      resultsTitle.style.display = 'none';
-
-      const arrayBuffer = await file.arrayBuffer();
-      const blob = new Blob([arrayBuffer], { type: file.type });
-      const url = URL.createObjectURL(blob);
-      const img = new Image();
-      img.onload = () => {
-        loadedImage = img;
-
-        resultCanvas.width = img.width;
-        resultCanvas.height = img.height;
-        overlayCanvas.width = img.width;
-        overlayCanvas.height = img.height;
-
-        const ctx = resultCanvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-
-        const overlayCtx = overlayCanvas.getContext('2d');
+        const overlayCtx = overlayCanvas.getContext("2d");
         overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
-        canvasContainer.style.display = 'flex';
-        resultPlaceholder.style.display = 'none';
-        URL.revokeObjectURL(url);
-        btnProcess.disabled = false;
-        setStatus('ready', `${img.width}×${img.height}`);
-      };
-      img.src = url;
-    }
+        const lineWidth = Math.max(2, Math.floor(overlayCanvas.width / 500));
+        overlayCtx.lineWidth = lineWidth;
 
-    // -- Draw boxes --
-    function drawBoxes(boxes, elapsed) {
-      if (!boxes || !resultCanvas.width) return;
+        resultsTitle.style.display = "block";
+        resultsTitle.innerHTML = `Layout Analysis Results <span style="font-size:0.6rem; color:var(--success); font-family:'JetBrains Mono', monospace; font-weight:normal; margin-left: 0.25rem;">(${elapsed}ms)</span>`;
 
-      const overlayCtx = overlayCanvas.getContext('2d');
-      overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+        if (boxes.length > 0) {
+          boxes.forEach((item, i) => {
+            const [x1, y1, x2, y2] = item.box;
+            const w = x2 - x1;
+            const h = y2 - y1;
+            const color = LABEL_COLORS[item.label] || "rgba(239, 68, 68, 1)";
 
-      const lineWidth = Math.max(2, Math.floor(overlayCanvas.width / 500));
-      overlayCtx.lineWidth = lineWidth;
+            // Draw box
+            overlayCtx.strokeStyle = color;
+            overlayCtx.beginPath();
+            overlayCtx.rect(x1, y1, w, h);
+            overlayCtx.stroke();
 
-      resultsTitle.style.display = 'block';
-      resultsTitle.innerHTML = `Layout Analysis Results <span style="font-size:0.6rem; color:var(--success); font-family:'JetBrains Mono', monospace; font-weight:normal; margin-left: 0.25rem;">(${elapsed}ms)</span>`;
+            // Draw label background
+            const labelText = `${i + 1} ${item.label}`;
+            const fontSize = Math.max(10, lineWidth * 6);
+            overlayCtx.font = `bold ${fontSize}px 'Inter', sans-serif`;
+            const textMetrics = overlayCtx.measureText(labelText);
+            const labelH = fontSize + 4;
+            const labelW = textMetrics.width + 8;
 
-      if (boxes.length > 0) {
-        boxes.forEach((item, i) => {
-          const [x1, y1, x2, y2] = item.box;
-          const w = x2 - x1;
-          const h = y2 - y1;
-          const color = LABEL_COLORS[item.label] || 'rgba(239, 68, 68, 1)';
+            overlayCtx.fillStyle = color;
+            overlayCtx.fillRect(x1, y1 - labelH, labelW, labelH);
 
-          // Draw box
-          overlayCtx.strokeStyle = color;
-          overlayCtx.beginPath();
-          overlayCtx.rect(x1, y1, w, h);
-          overlayCtx.stroke();
+            // Draw label text
+            overlayCtx.fillStyle = "#ffffff";
+            overlayCtx.textBaseline = "top";
+            overlayCtx.fillText(labelText, x1 + 4, y1 - labelH + 2);
 
-          // Draw label background
-          const labelText = `${i + 1} ${item.label}`;
-          const fontSize = Math.max(10, lineWidth * 6);
-          overlayCtx.font = `bold ${fontSize}px 'Inter', sans-serif`;
-          const textMetrics = overlayCtx.measureText(labelText);
-          const labelH = fontSize + 4;
-          const labelW = textMetrics.width + 8;
-
-          overlayCtx.fillStyle = color;
-          overlayCtx.fillRect(x1, y1 - labelH, labelW, labelH);
-
-          // Draw label text
-          overlayCtx.fillStyle = '#ffffff';
-          overlayCtx.textBaseline = 'top';
-          overlayCtx.fillText(labelText, x1 + 4, y1 - labelH + 2);
-
-          // Result list item
-          const li = document.createElement('li');
-          li.className = 'result-item';
-          li.style.borderLeftColor = color;
-          li.innerHTML = `
+            // Result list item
+            const li = document.createElement("li");
+            li.className = "result-item";
+            li.style.borderLeftColor = color;
+            li.innerHTML = `
             <div class="result-header">
-              <span class="result-label"><span style="color:var(--text-muted);font-size:0.6rem;margin-right:4px;">${i+1}</span>${item.label}</span>
+              <span class="result-label"><span style="color:var(--text-muted);font-size:0.6rem;margin-right:4px;">${i + 1}</span>${item.label}</span>
               <span class="result-score">${item.score.toFixed(4)}</span>
             </div>
-            <span class="result-box">[${item.box.map(v => v.toFixed(1)).join(', ')}]</span>
+            <span class="result-box">[${item.box.map((v) => v.toFixed(1)).join(", ")}]</span>
           `;
+            resultsList.appendChild(li);
+          });
+        } else {
+          const li = document.createElement("li");
+          li.className = "result-item";
+          li.innerHTML = `<span class="result-label" style="color:var(--warning);">No regions detected.</span>`;
           resultsList.appendChild(li);
-        });
-      } else {
-        const li = document.createElement('li');
-        li.className = 'result-item';
-        li.innerHTML = `<span class="result-label" style="color:var(--warning);">No regions detected.</span>`;
-        resultsList.appendChild(li);
+        }
+
+        timingBadge.textContent = `${elapsed}ms`;
+        timingBadge.style.display = "block";
       }
 
-      timingBadge.textContent = `${elapsed}ms`;
-      timingBadge.style.display = 'block';
-    }
+      // -- Process --
+      btnProcess.addEventListener("click", async () => {
+        if (!loadedImage || !layoutService) return;
 
-    // -- Process --
-    btnProcess.addEventListener('click', async () => {
-      if (!loadedImage || !layoutService) return;
+        btnProcess.disabled = true;
+        setStatus("loading", "Analyzing Layout…");
+        resultsList.innerHTML = "";
+        resultsTitle.style.display = "none";
+        timingBadge.style.display = "none";
 
-      btnProcess.disabled = true;
-      setStatus('loading', 'Analyzing Layout…');
-      resultsList.innerHTML = '';
-      resultsTitle.style.display = 'none';
-      timingBadge.style.display = 'none';
+        const overlayCtx = overlayCanvas.getContext("2d");
+        overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
-      const overlayCtx = overlayCanvas.getContext('2d');
-      overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+        await new Promise((r) => requestAnimationFrame(r));
 
-      await new Promise(r => requestAnimationFrame(r));
+        try {
+          const t0 = performance.now();
+          const result = await layoutService.analyze(resultCanvas);
+          const elapsed = (performance.now() - t0).toFixed(1);
 
-      try {
-        const t0 = performance.now();
-        const result = await layoutService.analyze(resultCanvas);
-        const elapsed = (performance.now() - t0).toFixed(1);
+          jsonResult.textContent = JSON.stringify(result, null, 2);
+          drawBoxes(result.boxes, elapsed);
 
-        jsonResult.textContent = JSON.stringify(result, null, 2);
-        drawBoxes(result.boxes, elapsed);
-
-        setStatus('ready', `${result.boxes.length} regions · ${elapsed}ms`);
-      } catch (err) {
-        setStatus('error', 'Analysis failed');
-        console.error('❌ Analysis failed:', err);
-      } finally {
-        btnProcess.disabled = false;
-      }
-    });
-  </script>
-</body>
+          setStatus("ready", `${result.boxes.length} regions · ${elapsed}ms`);
+        } catch (err) {
+          setStatus("error", "Analysis failed");
+          console.error("❌ Analysis failed:", err);
+        } finally {
+          btnProcess.disabled = false;
+        }
+      });
+    </script>
+  </body>
 </html>
