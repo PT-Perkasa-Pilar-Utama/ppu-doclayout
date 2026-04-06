@@ -97,6 +97,11 @@ await service.analyze(imageBuffer);
 // → Annotated image saved to out/layout-debug.png
 ```
 
+#### Model URLs
+
+- PP-DocLayoutV2 (default): `https://media.githubusercontent.com/media/PT-Perkasa-Pilar-Utama/ppu-paddle-ocr-models/main/layout/PP-DocLayoutV2.onnx`
+- PP-DocLayoutV3: `https://media.githubusercontent.com/media/PT-Perkasa-Pilar-Utama/ppu-paddle-ocr-models/main/layout/PP-DocLayoutV3.onnx`
+
 #### Using Custom Models
 
 You can provide custom models via file paths, URLs, or `ArrayBuffer`s during initialization. If no model is provided, the default PP-DocLayoutV2 model will be fetched from the [ppu-paddle-ocr-models](https://github.com/PT-Perkasa-Pilar-Utama/ppu-paddle-ocr-models) repository.
